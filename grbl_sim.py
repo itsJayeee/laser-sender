@@ -7,13 +7,17 @@
   - $H / $X / $J= 正常应答
 用法: python grbl_sim.py  → 打印伪串口路径,发送器连它 (仅Linux/Mac)
 """
-import os, pty, threading, time, re, sys
+import os, pty, threading, time, re, sys, tty
 
 
 class GrblSim:
     def __init__(self, verbose=False):
-        self.master, slave = pty.openpty()
-        self.port = os.ttyname(slave)
+        self.master, self.slave = pty.openpty()
+        self.port = os.ttyname(self.slave)
+        # 关键: 关闭伪终端回显/行规程处理, 否则sim写出的数据会被pty
+        # 回显回来, 被自己当成输入行"执行"(真实串口不会回显)。
+        tty.setraw(self.master)
+        tty.setraw(self.slave)
         self.verbose = verbose
         self.state = "Idle"
         self.x = self.y = 0.0
